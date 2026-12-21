@@ -38,8 +38,6 @@ class PensionSchemeService @Inject()(
                                       listOfLegacySchemesCacheRepository: ListOfLegacySchemesCacheRepository
                                     )(implicit ec: ExecutionContext) extends Logging {
 
-  val schemaPath = "/resources/schemas/api-1359-request-schema-4.0.0.json"
-
   def registerScheme(psaId: String, json: JsValue)
                     (implicit ec: ExecutionContext, request: RequestHeader): Future[Either[HttpException, JsValue]] =
     json.validate[PensionsScheme](PensionsScheme.registerApiReads).fold(
