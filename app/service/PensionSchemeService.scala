@@ -26,7 +26,6 @@ import play.api.mvc.RequestHeader
 import repositories.{DeclarationLockRepository, ListOfLegacySchemesCacheRepository}
 import uk.gov.hmrc.domain.PsaId
 import uk.gov.hmrc.http.{BadRequestException, HeaderCarrier, HttpException, LockedException}
-import utils.JSONPayloadSchemaValidator
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -36,11 +35,8 @@ class PensionSchemeService @Inject()(
                                       auditService: AuditService,
                                       schemeAuditService: SchemeAuditService,
                                       declarationLockRepository: DeclarationLockRepository,
-                                      listOfLegacySchemesCacheRepository: ListOfLegacySchemesCacheRepository,
-                                      jsonPayloadSchemaValidator: JSONPayloadSchemaValidator
+                                      listOfLegacySchemesCacheRepository: ListOfLegacySchemesCacheRepository
                                     )(implicit ec: ExecutionContext) extends Logging {
-
-  val schemaPath = "/resources/schemas/api-1359-request-schema-4.0.0.json"
 
   def registerScheme(psaId: String, json: JsValue)
                     (implicit ec: ExecutionContext, request: RequestHeader): Future[Either[HttpException, JsValue]] =
@@ -58,19 +54,8 @@ class PensionSchemeService @Inject()(
           declarationLockRepository.insertLockData(pstr, psaId).flatMap { isAvailable =>
 
             if (isAvailable) {
-              val validationResult: JsObject =
-                jsonPayloadSchemaValidator.validateJsonPayload(schemaPath, registerData) match {
-                  case Left(errors) =>
-                    val errMsg = s"Error Registering Scheme because payload had validation errors:-\n${errors.headOption.getOrElse("")}"
-                    logger.warn(errMsg)
-                    throw new RuntimeException(errMsg)
-                  case Right(_) =>
-                    logger.warn(s"Payload for registering scheme passed validation")
-                    registerData
-                }
-
               schemeConnector
-                .registerScheme(psaId, validationResult)
+                .registerScheme(psaId, registerData)
                 .andThen {
                   val auditRegisterData: JsObject =
                     Seq(
@@ -79,7 +64,7 @@ class PensionSchemeService @Inject()(
                       (__ \ "pensionSchemeDeclaration" \ "box8").json.prune,
                       (__ \ "pensionSchemeDeclaration" \ "box10").json.prune,
                       (__ \ "pensionSchemeDeclaration" \ "box11").json.prune
-                    ).foldLeft(validationResult) {
+                    ).foldLeft(registerData) {
                       (result, reads) =>
                         result.transform(reads).asOpt.get
                     }

@@ -38,7 +38,7 @@ import play.api.test.FakeRequest
 import repositories.{DeclarationLockRepository, ListOfLegacySchemesCacheRepository}
 import uk.gov.hmrc.domain.PsaId
 import uk.gov.hmrc.http.{BadRequestException, HeaderCarrier, HttpException}
-import utils.{AuthUtils, JSONPayloadSchemaValidator}
+import utils.AuthUtils
 
 import scala.concurrent.Future
 
@@ -62,13 +62,12 @@ class PensionSchemeServiceSpec
     reset(schemeConnector)
     reset(declarationLockRepository)
     reset(mockListOfLegacySchemesCacheRepository)
-    when(mockJSONPayloadSchemaValidator.validateJsonPayload(any(),any())).thenReturn(Right(true))
     super.beforeEach()
   }
 
   private val pensionSchemeService: PensionSchemeService = new PensionSchemeService(
     schemeConnector, auditService, new SchemeAuditService, declarationLockRepository,
-    mockListOfLegacySchemesCacheRepository,mockJSONPayloadSchemaValidator
+    mockListOfLegacySchemesCacheRepository
   )
 
   "registerScheme" must "return the result of false when declaration has already done with same psaId and pstr " in {
@@ -350,7 +349,6 @@ object PensionSchemeServiceSpec extends MockitoSugar {
   private val declarationLockRepository: DeclarationLockRepository = mock[DeclarationLockRepository]
   private val auditService: StubSuccessfulAuditService = new StubSuccessfulAuditService()
   private val mockListOfLegacySchemesCacheRepository = mock[ListOfLegacySchemesCacheRepository]
-  val mockJSONPayloadSchemaValidator: JSONPayloadSchemaValidator = mock[JSONPayloadSchemaValidator]
 
 
   implicit val hc: HeaderCarrier = HeaderCarrier()
